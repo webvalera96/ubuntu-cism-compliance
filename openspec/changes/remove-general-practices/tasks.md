@@ -2,7 +2,7 @@
 
 ## 1. Checklist and historical artifacts cleanup
 
-- [ ] 1.1 Delete the appended "Общие практики безопасности Ubuntu Server (вне CIS Benchmark, закрытый контур)" section (`G1`–`G14`) from `Чек-лист аудита Ubuntu 24.04 (CIS).md`; verify the file ends with the CIS section 7 table (`7.2.10`) and `grep -nE "Общие практики|^\\| G[0-9]+ " "Чек-лист аудита Ubuntu 24.04 (CIS).md"` returns no matches.
+- [x] 1.1 Delete the appended "Общие практики безопасности Ubuntu Server (вне CIS Benchmark, закрытый контур)" section (`G1`–`G14`) from `Чек-лист аудита Ubuntu 24.04 (CIS).md`; verify the file ends with the CIS section 7 table (`7.2.10`) and `grep -nE "Общие практики|^\\| G[0-9]+ " "Чек-лист аудита Ubuntu 24.04 (CIS).md"` returns no matches.
 - [x] 1.2 Delete `Makefile-проверки Ubuntu 24.04 (CIS).md` and `ubuntu-audit-makefiles.zip`, and remove their references from `README.md`; verify `test ! -e "Makefile-проверки Ubuntu 24.04 (CIS).md" && test ! -e ubuntu-audit-makefiles.zip`, and `grep -nE "ubuntu-audit-makefiles\\.zip|Makefile-проверки Ubuntu 24\\.04" README.md ubuntu-audit/README.md "Чек-лист аудита Ubuntu 24.04 (CIS).md"` returns no matches.
 
 ## 2. Ansible automation removal
