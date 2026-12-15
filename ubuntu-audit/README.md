@@ -8,20 +8,18 @@
 
 | Файл | Назначение |
 | --- | --- |
-| `site.yml` | Playbook аудита: применяет роли `cis` и `general` с `become: true`. |
+| `site.yml` | Playbook аудита: применяет роль `cis` с `become: true`. |
 | `ansible.cfg` | Настройки Ansible: inventory, пути к ролям, модулям и фильтрам. |
 | `inventory.ini` | Inventory по умолчанию с `localhost` и локальным подключением. |
 | `roles/cis/` | Роль CIS: метаданные разделов 1–7 и YAML-каталоги 333 проверок. |
-| `roles/general/` | Роль общих практик: раздел 8 и каталог `G1–G14` (14 проверок). |
-| `library/cis_audit.py`, `library/general_audit.py` | Отдельные модули для CIS и общих практик с общим контрактом результатов. |
+| `library/cis_audit.py` | Модуль проверок CIS. |
 | `module_utils/audit_common.py` | Движок выполнения и оценки проверок (`PASS / FAIL / REVIEW`, таймауты). |
 | `templates/report.md.j2` | Общий шаблон Markdown-отчёта. |
 | `filter_plugins/audit_filters.py` | Фильтры отчёта и разрешение выборки по тегам и переменным. |
-| `tasks/tag_manifest.yml` | Объявление статических тегов (`cis`, `general`, `section-1`–`section-7`, `check-<ID>`). |
+| `tasks/tag_manifest.yml` | Объявление статических тегов (`cis`, `section-1`–`section-7`, `check-<ID>`). |
 | `tests/` | Модульные и fixture-тесты проекта. |
 
-Итого: **347 проверок** — 333 рекомендации CIS Benchmark (разделы 1–7) и
-14 общих практик для закрытого контура (раздел 8, `G1–G14`).
+Итого: **333 проверки** — рекомендации CIS Benchmark (разделы 1–7).
 
 ## Требования
 
@@ -81,16 +79,13 @@ ansible-playbook site.yml --list-tags
 # Один раздел CIS (раздел 4 — Host Based Firewall, 5 проверок)
 ansible-playbook site.yml --tags section-4 -K
 
-# Только общие практики G1–G14 (раздел 8)
-ansible-playbook site.yml --tags general -K
-
 # Одна конкретная проверка
 ansible-playbook site.yml --tags check-1.1.1.1 -K
 
 # Несколько проверок (объединение тегов)
 ansible-playbook site.yml --tags check-1.1.1.1,check-1.1.1.2 -K
 
-# Все проверки (333 CIS + 14 общих практик)
+# Все проверки (333 CIS)
 ansible-playbook site.yml -K
 ```
 
@@ -106,14 +101,8 @@ ansible-playbook site.yml -e 'audit_sections=[4,5]' -K
 # Раздел по имени отчёта или заголовку
 ansible-playbook site.yml -e 'audit_sections=[4-firewall.md]' -K
 
-# Раздел общих практик по ID
-ansible-playbook site.yml -e 'audit_sections=[8]' -K
-
 # Одна проверка CIS
 ansible-playbook site.yml -e 'audit_check_ids=[1.1.1.1]' -K
-
-# Ручные проверки общих практик
-ansible-playbook site.yml -e 'audit_check_ids=[G3,G14]' -K
 ```
 
 Переменные `audit_sections` и `audit_check_ids` пересекаются с выборкой по
@@ -139,8 +128,7 @@ reports/<host>/
 ├── 4-firewall.md
 ├── 5-access-control.md
 ├── 6-logging-auditing.md
-├── 7-system-maintenance.md
-└── 8-general-practices.md
+└── 7-system-maintenance.md
 ```
 
 `<host>` — имя хоста из inventory (`inventory_hostname`), а в шапке отчёта
@@ -162,31 +150,26 @@ reports/<host>/
 | `REVIEW` | Нужна ручная оценка: организационная политика, ручное правило, таймаут или неоднозначный вывод. Сырой вывод при этом сохранён в отчёте. |
 
 Ручные проверки в CIS-разделах: `1.1.1.11`, `2.1.4`, `5.1.5`, `6.1.1.1.5`,
-`6.1.2.7`, `7.1.13`. В разделе общих практик ручные: `G3` и `G14`.
+`6.1.2.7`, `7.1.13`.
 
 ## Выбор проверок: теги и переменные
 
 Доступные теги (см. `ansible-playbook site.yml --list-tags`):
 
 - `cis` — все разделы CIS (1–7);
-- `general` — общие практики (раздел 8);
 - `section-<N>` — один раздел CIS (`section-1` … `section-7`);
-- `check-<ID>` — одна проверка, например `check-1.1.1.1` или `check-G3`.
+- `check-<ID>` — одна проверка, например `check-1.1.1.1`.
 
 Переменные:
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
 | `audit_sections` | `[]` | Список разделов: ID (`4`), `section-4`, заголовок, имя файла отчёта (`4-firewall.md`) или его основа. |
-| `audit_check_ids` | `[]` | Список ID проверок (`1.1.1.1`, `G3`). |
+| `audit_check_ids` | `[]` | Список ID проверок (`1.1.1.1`). |
 | `audit_timeout` | `60` | Таймаут одной проверки в секундах. |
 | `audit_clean` | `false` | Удалить результаты и отчёты хоста на контроллере перед запуском. |
 | `audit_results_dir` | `.audit` | Каталог JSON-результатов относительно `ubuntu-audit/`. |
 | `audit_reports_dir` | `reports` | Каталог Markdown-отчётов относительно `ubuntu-audit/`. |
-
-> Тег `general` — основной способ выбрать раздел 8: в `--list-tags` выводится
-> `general`, а `section-8` в манифесте не объявляется. Для выбора по номеру
-> используйте `-e 'audit_sections=[8]'`.
 
 ## Таймаут
 
@@ -217,24 +200,6 @@ ansible-playbook site.yml -e audit_clean=true -K
 раз за запуск и не зависит от выбранных тегов/разделов: удаляется весь каталог
 хоста, а не только выбранный раздел.
 
-## Общие практики для закрытого контура (`G1–G14`)
-
-Раздел 8 дополняет CIS требованиями для закрытого контура. Несколько проверок
-зависят от принятых в организации доменов и регламентов:
-
-- `G1` — доверенные зеркала APT: проверьте запрещающие шаблоны (`!archive\.ubuntu\.com`
-  и др.) и при необходимости добавьте домены своей организации;
-- `G4` — поддерживаемый релиз Ubuntu и план обновлений;
-- `G7` — внутренние LDAP/Kerberos/SSSD/AD;
-- `G8` — MFA для административного SSH;
-- `G11` — VPN и запрет публикации SSH на `Anywhere`;
-- `G3`, `G14` — ручная оценка регламента Ubuntu Pro/ESM и резервного копирования.
-
-Каталог и шаблоны оценки находятся в
-`roles/general/vars/sections/8-general-practices.yml`; их можно адаптировать под
-инфраструктуру организации перед запуском. Аналогично каталоги CIS-разделов
-лежат в `roles/cis/vars/sections/`.
-
 ## Чувствительные данные
 
 Отчёты и JSON содержат **сырой вывод** привилегированных команд: фрагменты
@@ -254,8 +219,7 @@ ansible-playbook site.yml -e audit_clean=true -K
 - **Проверка зависла** — увеличьте `audit_timeout` или уменьшите его; по
   таймауту проверка получит `REVIEW` и попадёт в отчёт.
 - **Тег не выбирает проверки** — сверьтесь с `ansible-playbook site.yml --list-tags`;
-  неизвестные теги дают пустую выборку. Для раздела 8 используйте `--tags general`
-  или `-e 'audit_sections=[8]'`.
+  неизвестные теги дают пустую выборку.
 - **Отчёт не обновился** — запускайте playbook из каталога `ubuntu-audit` (или
   указывайте `-i` с нужным inventory); результаты пишутся на контроллере в
   `.audit/` и `reports/`.

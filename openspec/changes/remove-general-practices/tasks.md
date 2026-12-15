@@ -13,8 +13,8 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Update `ubuntu-audit/README.md` to describe 333 CIS checks across sections 1–7 and seven reports, removing the general role, `general_audit` module, `general`/`check-G*` tags, section 8, `G1`–`G14`, and `8-general-practices.md` instructions; verify `grep -nEi "general_audit|roles/general|8-general-practices|G1|G14|section-8" ubuntu-audit/README.md` returns no matches and all documented commands are valid against the playbook and inventory.
-- [ ] 3.2 Update root `README.md` structure and quick-start sections to describe only the CIS project (333 checks, sections 1–7, seven reports) and remove general-practices references; verify `grep -nEi "general_audit|roles/general|8-general-practices|G1|G14|14 общ" README.md` returns no matches and every listed path exists.
+- [x] 3.1 Update `ubuntu-audit/README.md` to describe 333 CIS checks across sections 1–7 and seven reports, removing the general role, `general_audit` module, `general`/`check-G*` tags, section 8, `G1`–`G14`, and `8-general-practices.md` instructions; verify `grep -nEi "general_audit|roles/general|8-general-practices|G1|G14|section-8" ubuntu-audit/README.md` returns no matches and all documented commands are valid against the playbook and inventory.
+- [x] 3.2 Update root `README.md` structure and quick-start sections to describe only the CIS project (333 checks, sections 1–7, seven reports) and remove general-practices references; verify `grep -nEi "general_audit|roles/general|8-general-practices|G1|G14|14 общ" README.md` returns no matches and every listed path exists.
 
 ## 4. Integration verification
 

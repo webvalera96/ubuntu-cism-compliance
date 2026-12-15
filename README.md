@@ -1,6 +1,6 @@
 # Ubuntu 24.04 CIS Compliance
 
-Комплект для аудита безопасности Ubuntu 24.04 LTS по **CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0** и общим практикам безопасности для закрытого контура.
+Комплект для аудита безопасности Ubuntu 24.04 LTS по **CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0**.
 
 В репозитории собраны:
 
@@ -16,10 +16,9 @@ ubuntu-cism-compliance/
 └── ubuntu-audit/                              # Ansible-комплект
     ├── ansible.cfg                            # inventory, пути к ролям/модулям/фильтрам
     ├── inventory.ini                          # inventory по умолчанию (localhost)
-    ├── site.yml                               # playbook аудита (роли cis и general)
+    ├── site.yml                               # playbook аудита (роль cis)
     ├── library/
-    │   ├── cis_audit.py                       # модуль проверок CIS
-    │   └── general_audit.py                   # модуль общих практик
+    │   └── cis_audit.py                       # модуль проверок CIS
     ├── module_utils/
     │   └── audit_common.py                    # общий движок выполнения и оценки
     ├── filter_plugins/
@@ -27,15 +26,14 @@ ubuntu-cism-compliance/
     ├── templates/
     │   └── report.md.j2                       # общий шаблон Markdown-отчёта
     ├── tasks/
-    │   └── tag_manifest.yml                   # объявление тегов cis/general/section/check
+    │   └── tag_manifest.yml                   # объявление тегов cis/section/check
     ├── roles/
-    │   ├── cis/                               # разделы 1–7 CIS (333 проверки)
-    │   └── general/                           # раздел 8, G1–G14 (14 проверок)
+    │   └── cis/                               # разделы 1–7 CIS (333 проверки)
     ├── tests/                                 # модульные и fixture-тесты
     └── README.md                              # подробная документация комплекта
 ```
 
-Всего **347 проверок**: 333 рекомендации CIS Benchmark (разделы 1–7) и 14 общих практик для закрытого контура (раздел 8, `G1–G14`).
+Всего **333 проверки** — рекомендации CIS Benchmark (разделы 1–7).
 
 ## Требования
 
@@ -63,13 +61,10 @@ ansible-playbook site.yml --list-tags
 # Один раздел CIS (раздел 4 — Host Based Firewall, 5 проверок)
 ansible-playbook site.yml --tags section-4 -K
 
-# Только общие практики G1–G14 (раздел 8)
-ansible-playbook site.yml --tags general -K
-
 # Одна конкретная проверка
 ansible-playbook site.yml --tags check-1.1.1.1 -K
 
-# Все проверки (333 CIS + 14 общих практик)
+# Все проверки (333 CIS)
 ansible-playbook site.yml -K
 ```
 
@@ -97,8 +92,7 @@ reports/<host>/                   # Markdown-отчёты по разделам
 ├── 4-firewall.md
 ├── 5-access-control.md
 ├── 6-logging-auditing.md
-├── 7-system-maintenance.md
-└── 8-general-practices.md
+└── 7-system-maintenance.md
 ```
 
 `<host>` — имя хоста из inventory; в шапке отчёта указываются фактические `hostname` и платформа целевой системы. Каждый отчёт содержит дату, счётчики `PASS/FAIL/REVIEW`, сводную таблицу результатов и подробные блоки по каждому требованию: статус, команду, правило оценки и сырой вывод `stdout + stderr`.
@@ -111,11 +105,11 @@ reports/<host>/                   # Markdown-отчёты по разделам
 | `FAIL` | Условие не выполнено или сработал запрещающий шаблон. |
 | `REVIEW` | Нужна ручная оценка: организационная политика, ручное правило, таймаут или неоднозначный вывод. |
 
-Ручные проверки в CIS-разделах: `1.1.1.11`, `2.1.4`, `5.1.5`, `6.1.1.1.5`, `6.1.2.7`, `7.1.13`. В разделе общих практик: `G3`, `G14`.
+Ручные проверки в CIS-разделах: `1.1.1.11`, `2.1.4`, `5.1.5`, `6.1.1.1.5`, `6.1.2.7`, `7.1.13`.
 
 ## Параметры запуска
 
-Выбор проверок доступен через теги (`cis`, `general`, `section-N`, `check-<ID>`) и переменные `audit_sections` / `audit_check_ids`:
+Выбор проверок доступен через теги (`cis`, `section-N`, `check-<ID>`) и переменные `audit_sections` / `audit_check_ids`:
 
 ```bash
 # Таймаут одной проверки (сек, по умолчанию 60)
@@ -134,21 +128,7 @@ ansible-playbook site.yml --skip-tags check-1.2.2.1 -K
 ansible-playbook site.yml -e audit_clean=true -K
 ```
 
-Тег `general` выбирает раздел 8; для выбора по номеру используйте `-e 'audit_sections=[8]'`. Переменные фильтры пересекаются с выборкой по тегам, а `--skip-tags` исключает проверки, разделы или роли.
-
-## Общие практики для закрытого контура (G1–G14)
-
-Роль `general` дополняет CIS требованиями организации:
-
-- `G1` — доверенные зеркала APT (проверьте домены и запрещающие шаблоны);
-- `G3` — Ubuntu Pro/ESM/Livepatch или компенсирующий регламент (ручная оценка);
-- `G4` — поддерживаемый релиз Ubuntu и план обновлений;
-- `G7` — внутренние LDAP/Kerberos/SSSD/AD;
-- `G8` — MFA для административного SSH;
-- `G11` — VPN и запрет публикации SSH на `Anywhere`;
-- `G14` — резервное копирование и проверка восстановления (ручная оценка).
-
-Каталог и шаблоны оценки находятся в `ubuntu-audit/roles/general/vars/sections/8-general-practices.yml`; их можно адаптировать под инфраструктуру организации перед запуском.
+Переменные фильтры пересекаются с выборкой по тегам, а `--skip-tags` исключает проверки, разделы или роли.
 
 ## Диагностика
 
@@ -156,7 +136,7 @@ ansible-playbook site.yml -e audit_clean=true -K
 - **`Missing sudo password`** — передайте `-K` или настройте `sudo` без пароля.
 - **`python3` не найден на целевом хосте** — установите `python3` или задайте `ansible_python_interpreter`.
 - **Проверка зависла** — увеличьте `audit_timeout`; по таймауту проверка получит `REVIEW` и попадёт в отчёт.
-- **Тег не выбирает проверки** — сверьтесь с `ansible-playbook site.yml --list-tags`; неизвестные теги дают пустую выборку. Для раздела 8 используйте `--tags general` или `-e 'audit_sections=[8]'`.
+- **Тег не выбирает проверки** — сверьтесь с `ansible-playbook site.yml --list-tags`; неизвестные теги дают пустую выборку.
 - **Отчёт не обновился** — запускайте playbook из каталога `ubuntu-audit`; результаты пишутся на контроллере в `.audit/` и `reports/`.
 
 ## Источник
