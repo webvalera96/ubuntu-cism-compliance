@@ -1,0 +1,98 @@
+---
+- name: Load general-practices catalog for section {{ general_section.id }}
+  ansible.builtin.include_vars:
+    file: "{{ general_vars_dir | default(role_path ~ '/vars') }}/{{ general_section.vars_file }}"
+  tags: always
+
+- name: Select general-practices checks for section {{ general_section.id }}
+  ansible.builtin.set_fact:
+    general_selected_checks: >-
+      {{ (checks
+          | selectattr('id', 'in', general_allowed_ids)
+          | rejectattr('id', 'in', general_selection.excluded_check_ids)
+          | list) | wrap_unsafe }}
+  vars:
+    general_allowed_ids: >-
+      {{ general_section.check_ids
+         if general_section.check_ids is defined and general_section.check_ids is not none
+         else checks | map(attribute='id') | list }}
+  tags: always
+
+- name: Execute and persist general-practices section {{ general_section.id }}
+  when: general_selected_checks | length > 0
+  vars:
+    general_results_dir: "{{ audit_root }}/{{ audit_results_dir }}/{{ inventory_hostname }}/{{ general_section.id }}"
+    general_reports_dir: "{{ audit_root }}/{{ audit_reports_dir }}/{{ inventory_hostname }}"
+  tags: always
+  block:
+    - name: Run general-practices audit batch for section {{ general_section.id }}
+      general_audit:
+        checks: "{{ general_selected_checks }}"
+        table_id: "{{ general_section.id }}"
+        timeout: "{{ audit_timeout | int }}"
+      become: true
+      register: general_section_run
+      tags: always
+
+    - name: Ensure general-practices result and report directories exist on controller
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ general_results_dir }}"
+        - "{{ general_reports_dir }}"
+      delegate_to: localhost
+      become: false
+      tags: always
+
+    - name: Write general-practices check results to JSON on controller
+      ansible.builtin.copy:
+        dest: "{{ general_results_dir }}/{{ item.id }}.json"
+        content: "{{ item | to_nice_json }}\n"
+        mode: "0644"
+      loop: "{{ general_section_run.results }}"
+      loop_control:
+        label: "{{ item.id }}"
+      delegate_to: localhost
+      become: false
+      tags: always
+
+    - name: Find accumulated general-practices result files for section {{ general_section.id }}
+      ansible.builtin.find:
+        paths: "{{ general_results_dir }}"
+        patterns: "*.json"
+      delegate_to: localhost
+      become: false
+      register: general_section_files
+      tags: always
+
+    - name: Read accumulated general-practices result files for section {{ general_section.id }}
+      ansible.builtin.slurp:
+        src: "{{ item.path }}"
+      loop: "{{ general_section_files.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      delegate_to: localhost
+      become: false
+      register: general_section_payloads
+      tags: always
+
+    - name: Render general-practices report for section {{ general_section.id }}
+      ansible.builtin.template:
+        src: "{{ audit_root }}/templates/report.md.j2"
+        dest: "{{ general_reports_dir }}/{{ general_section.report }}"
+        mode: "0644"
+      vars:
+        table_id: "{{ general_section.id }}"
+        table_title: "{{ general_section.title }}"
+        report_time: "{{ now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z') }}"
+        results: >-
+          {{ (general_section_payloads.results
+              | map(attribute='content')
+              | map('b64decode')
+              | map('from_json')
+              | list) | wrap_unsafe }}
+      delegate_to: localhost
+      become: false
+      tags: always

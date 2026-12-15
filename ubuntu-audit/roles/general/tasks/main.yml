@@ -1,0 +1,47 @@
+---
+- name: Clean controller-side audit output for {{ inventory_hostname }}
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ audit_root }}/{{ audit_results_dir }}/{{ inventory_hostname }}"
+    - "{{ audit_root }}/{{ audit_reports_dir }}/{{ inventory_hostname }}"
+  delegate_to: localhost
+  become: false
+  when:
+    - audit_clean | default(false) | bool
+    - not (audit_clean_applied | default(false))
+  tags: always
+
+- name: Mark controller-side audit cleanup as done  # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    audit_clean_applied: true
+  when:
+    - audit_clean | default(false) | bool
+    - not (audit_clean_applied | default(false))
+  tags: always
+
+- name: Load general-practices section metadata
+  ansible.builtin.include_vars:
+    file: "{{ general_vars_dir | default(role_path ~ '/vars') }}/sections.yml"
+  tags: always
+
+- name: Resolve general-practices audit selection
+  ansible.builtin.set_fact:
+    general_selection: >-
+      {{ general_sections | resolve_selection(
+           role='general',
+           run_tags=ansible_run_tags,
+           skip_tags=ansible_skip_tags,
+           audit_sections=audit_sections,
+           audit_check_ids=audit_check_ids) }}
+  tags: always
+
+- name: Audit selected general-practices sections
+  ansible.builtin.include_tasks: run_section.yml
+  loop: "{{ general_selection.sections }}"
+  loop_control:
+    loop_var: general_section
+    label: "{{ general_section.id }}"
+  when: general_selection.active
+  tags: always

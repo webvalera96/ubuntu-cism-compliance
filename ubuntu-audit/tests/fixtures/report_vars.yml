@@ -1,0 +1,53 @@
+---
+table_id: "4"
+table_title: "4 Host Based Firewall"
+report_time: "2026-01-02 03:04:05 UTC"
+fixture_results:
+  - id: "4.1.2"
+    title: "Отключен ли сервис | проверка"
+    table_id: "4"
+    status: "FAIL"
+    reason: "Найден запрещающий шаблон `!disabled` | нужна проверка"
+    mode: "match"
+    patterns:
+      - "!disabled"
+      - "enabled"
+    command: "printf 'disabled'; echo 'stderr line' >&2"
+    returncode: 0
+    stdout: "disabled"
+    stderr: "stderr line\n"
+    timed_out: false
+    timestamp: "2026-01-02T03:04:05Z"
+    hostname: "fixture-host"
+    platform: "Linux-fixture"
+  - id: "4.1.1"
+    title: "Установлен ли пакет ufw"
+    table_id: "4"
+    status: "PASS"
+    reason: "Шаблон найден: ufw is installed"
+    mode: "match"
+    patterns:
+      - "ufw is installed"
+    command: "dpkg-query -s ufw &>/dev/null && echo \"ufw is installed\""
+    returncode: 0
+    stdout: "ufw is installed\n```nested```\n"
+    stderr: ""
+    timed_out: false
+    timestamp: "2026-01-02T03:04:05Z"
+    hostname: "fixture-host"
+    platform: "Linux-fixture"
+  - id: "4.1.10"
+    title: "Ручная проверка"
+    table_id: "4"
+    status: "REVIEW"
+    reason: "Требуется ручная оценка"
+    mode: "manual"
+    patterns: []
+    command: "echo manual"
+    returncode: 0
+    stdout: ""
+    stderr: ""
+    timed_out: false
+    timestamp: "2026-01-02T03:04:05Z"
+    hostname: "fixture-host"
+    platform: "Linux-fixture"

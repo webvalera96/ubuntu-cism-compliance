@@ -1,0 +1,14 @@
+---
+- name: Render the shared report template from fixture results
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - report_vars.yml
+  tasks:
+    - name: Render report.md.j2 to a file
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../../templates/report.md.j2"
+        dest: "{{ report_dest }}"
+      vars:
+        results: "{{ fixture_results }}"

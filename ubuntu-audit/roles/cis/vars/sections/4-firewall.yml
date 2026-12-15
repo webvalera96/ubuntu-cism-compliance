@@ -1,0 +1,37 @@
+---
+section_id: "4"
+section_title: "4 Host Based Firewall"
+report: "4-firewall.md"
+checks:
+  - id: "4.1.1"
+    title: "Установлен ли пакет ufw"
+    mode: "match"
+    command: "dpkg-query -s ufw &>/dev/null && echo \"ufw is installed\""
+    patterns:
+      - "ufw is installed"
+  - id: "4.1.2"
+    title: "Служба ufw включена и работает"
+    mode: "match"
+    command: "systemctl is-enabled ufw.service\nsystemctl is-active ufw.service\nufw status"
+    patterns:
+      - "(^|[[:space:]])enabled([[:space:]]|$)"
+      - "(^|[[:space:]])active([[:space:]]|$)"
+      - "Status:[[:space:]]+active([[:space:]]|$)"
+  - id: "4.1.3"
+    title: "Политика UFW для входящего трафика"
+    mode: "match"
+    command: "ufw status verbose | awk -F',' '$1~/Default/ {print $1}'"
+    patterns:
+      - "Default:[[:space:]]+(deny|reject)[[:space:]]+\\(incoming\\)"
+  - id: "4.1.4"
+    title: "Политика UFW для исходящего трафика"
+    mode: "match"
+    command: "ufw status verbose | awk -F',' '$1~/Default/ {print $2}'"
+    patterns:
+      - "(^|[[:space:]])(deny|reject)[[:space:]]+\\(outgoing\\)"
+  - id: "4.1.5"
+    title: "Политика UFW для транзитного трафика"
+    mode: "match"
+    command: "ufw status verbose | awk -F',' '$1~/Default/ {print $3}'"
+    patterns:
+      - "(^|[[:space:]])(disabled|deny)[[:space:]]+\\(routed\\)"

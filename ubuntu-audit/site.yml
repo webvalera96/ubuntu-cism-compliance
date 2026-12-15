@@ -1,0 +1,20 @@
+---
+- name: Ubuntu 24.04 security audit
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    audit_root: "{{ playbook_dir }}"
+    audit_results_dir: ".audit"
+    audit_reports_dir: "reports"
+    audit_timeout: 60
+    audit_clean: false
+    audit_sections: []
+    audit_check_ids: []
+  pre_tasks:
+    - name: Load static tag manifest for tag discovery
+      ansible.builtin.import_tasks: tasks/tag_manifest.yml
+      tags: always
+  roles:
+    - cis
+    - general

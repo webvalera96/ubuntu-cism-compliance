@@ -1,0 +1,60 @@
+---
+- name: Fixture for the general_audit module
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    fixture_checks:
+      - id: "G1"
+        title: "Matching check"
+        mode: match
+        command: "echo ok"
+        patterns:
+          - "ok"
+      - id: "G2"
+        title: "Failing pattern check"
+        mode: match
+        command: "echo nope"
+        patterns:
+          - "ok"
+      - id: "G3"
+        title: "Manual check"
+        mode: manual
+        command: "echo manual output"
+        patterns: []
+      - id: "G4"
+        title: "Self evaluating check"
+        mode: self
+        command: "echo PASS"
+        patterns: []
+  tasks:
+    - name: Run general_audit and cis_audit over the same checks
+      block:
+        - name: Execute general_audit
+          general_audit:
+            table_id: "8"
+            timeout: 5
+            checks: "{{ fixture_checks }}"
+          register: general_batch
+
+        - name: Execute cis_audit
+          cis_audit:
+            table_id: "8"
+            timeout: 5
+            checks: "{{ fixture_checks }}"
+          register: cis_batch
+
+    - name: Assert identical shape and outcomes
+      ansible.builtin.assert:
+        that:
+          - general_batch.results | length == 4
+          - general_batch.results | map(attribute='id') | list == ['G1', 'G2', 'G3', 'G4']
+          - general_batch.results[0].status == 'PASS'
+          - general_batch.results[1].status == 'FAIL'
+          - general_batch.results[2].status == 'REVIEW'
+          - general_batch.results[3].status == 'PASS'
+          - (general_batch.results[0].keys() | sort) == (cis_batch.results[0].keys() | sort)
+          - (general_batch.results | map(attribute='status') | list) == (cis_batch.results | map(attribute='status') | list)
+          - (general_batch.results | map(attribute='reason') | list) == (cis_batch.results | map(attribute='reason') | list)
+          - (general_batch.results | map(attribute='returncode') | list) == (cis_batch.results | map(attribute='returncode') | list)
+          - general_batch.results[0].table_id == '8'

@@ -1,0 +1,97 @@
+---
+- name: Load CIS catalog for section {{ cis_section.id }}
+  ansible.builtin.include_vars:
+    file: "{{ cis_vars_dir | default(role_path ~ '/vars') }}/{{ cis_section.vars_file }}"
+  tags: always
+
+- name: Select CIS checks for section {{ cis_section.id }}
+  ansible.builtin.set_fact:
+    cis_selected_checks: >-
+      {{ (checks
+          | selectattr('id', 'in', cis_allowed_ids)
+          | rejectattr('id', 'in', cis_selection.excluded_check_ids)
+          | list) | wrap_unsafe }}
+  vars:
+    cis_allowed_ids: >-
+      {{ cis_section.check_ids if cis_section.check_ids is not none
+         else checks | map(attribute='id') | list }}
+  tags: always
+
+- name: Execute and persist CIS section {{ cis_section.id }}
+  when: cis_selected_checks | length > 0
+  vars:
+    cis_results_dir: "{{ audit_root }}/{{ audit_results_dir }}/{{ inventory_hostname }}/{{ cis_section.id }}"
+    cis_reports_dir: "{{ audit_root }}/{{ audit_reports_dir }}/{{ inventory_hostname }}"
+  tags: always
+  block:
+    - name: Run CIS audit batch for section {{ cis_section.id }}
+      cis_audit:
+        checks: "{{ cis_selected_checks }}"
+        table_id: "{{ cis_section.id }}"
+        timeout: "{{ audit_timeout | int }}"
+      become: true
+      register: cis_section_run
+      tags: always
+
+    - name: Ensure CIS result and report directories exist on controller
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ cis_results_dir }}"
+        - "{{ cis_reports_dir }}"
+      delegate_to: localhost
+      become: false
+      tags: always
+
+    - name: Write CIS check results to JSON on controller
+      ansible.builtin.copy:
+        dest: "{{ cis_results_dir }}/{{ item.id }}.json"
+        content: "{{ item | to_nice_json }}\n"
+        mode: "0644"
+      loop: "{{ cis_section_run.results }}"
+      loop_control:
+        label: "{{ item.id }}"
+      delegate_to: localhost
+      become: false
+      tags: always
+
+    - name: Find accumulated CIS result files for section {{ cis_section.id }}
+      ansible.builtin.find:
+        paths: "{{ cis_results_dir }}"
+        patterns: "*.json"
+      delegate_to: localhost
+      become: false
+      register: cis_section_files
+      tags: always
+
+    - name: Read accumulated CIS result files for section {{ cis_section.id }}
+      ansible.builtin.slurp:
+        src: "{{ item.path }}"
+      loop: "{{ cis_section_files.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      delegate_to: localhost
+      become: false
+      register: cis_section_payloads
+      tags: always
+
+    - name: Render CIS report for section {{ cis_section.id }}
+      ansible.builtin.template:
+        src: "{{ audit_root }}/templates/report.md.j2"
+        dest: "{{ cis_reports_dir }}/{{ cis_section.report }}"
+        mode: "0644"
+      vars:
+        table_id: "{{ cis_section.id }}"
+        table_title: "{{ cis_section.title }}"
+        report_time: "{{ now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z') }}"
+        results: >-
+          {{ (cis_section_payloads.results
+              | map(attribute='content')
+              | map('b64decode')
+              | map('from_json')
+              | list) | wrap_unsafe }}
+      delegate_to: localhost
+      become: false
+      tags: always

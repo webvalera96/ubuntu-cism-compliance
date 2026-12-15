@@ -1,0 +1,6 @@
+---
+cis_sections:
+  - id: "4"
+    title: "4 Host Based Firewall"
+    report: "4-firewall.md"
+    vars_file: "sections/fixture-section.yml"

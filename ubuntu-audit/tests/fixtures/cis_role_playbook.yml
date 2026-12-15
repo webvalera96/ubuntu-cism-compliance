@@ -1,0 +1,14 @@
+---
+- name: Fixture for the CIS role
+  hosts: all
+  gather_facts: false
+  vars:
+    audit_results_dir: ".audit"
+    audit_reports_dir: "reports"
+    audit_timeout: 5
+    audit_clean: false
+    audit_sections: []
+    audit_check_ids: []
+    cis_vars_dir: "{{ playbook_dir }}/cis_role/vars"
+  roles:
+    - cis

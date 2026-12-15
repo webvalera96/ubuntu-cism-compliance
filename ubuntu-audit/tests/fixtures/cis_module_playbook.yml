@@ -1,0 +1,61 @@
+---
+- name: Fixture for the cis_audit module
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Run cis_audit with mixed check outcomes
+      cis_audit:
+        table_id: "0"
+        timeout: 5
+        checks:
+          - id: "F1"
+            title: "Matching check"
+            mode: match
+            command: "echo ok"
+            patterns:
+              - "ok"
+          - id: "F2"
+            title: "Failing pattern check"
+            mode: match
+            command: "echo nope"
+            patterns:
+              - "ok"
+          - id: "F3"
+            title: "Non-zero return check"
+            mode: match
+            command: "echo nonzero; exit 3"
+            patterns:
+              - "nonzero"
+      register: batch
+
+    - name: Assert batch contract and isolation
+      ansible.builtin.assert:
+        that:
+          - batch.results | length == 3
+          - batch.results | map(attribute='id') | list == ['F1', 'F2', 'F3']
+          - batch.results[0].status == 'PASS'
+          - batch.results[1].status == 'FAIL'
+          - batch.results[2].status == 'PASS'
+          - batch.results[2].returncode == 3
+          - batch.results[2].table_id == '0'
+
+    - name: Assert every result contains the contract fields
+      ansible.builtin.assert:
+        that:
+          - item.id is defined
+          - item.title is defined
+          - item.table_id is defined
+          - item.status is defined
+          - item.reason is defined
+          - item.mode is defined
+          - item.patterns is defined
+          - item.command is defined
+          - item.returncode is defined
+          - item.stdout is defined
+          - item.stderr is defined
+          - item.timed_out is defined
+          - item.timestamp is defined
+          - item.hostname is defined
+          - item.platform is defined
+      loop: "{{ batch.results }}"

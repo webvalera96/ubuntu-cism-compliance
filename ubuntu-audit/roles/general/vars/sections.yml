@@ -1,0 +1,6 @@
+---
+general_sections:
+  - id: "8"
+    title: "8 General Practices (закрытый контур)"
+    report: "8-general-practices.md"
+    vars_file: "sections/8-general-practices.yml"

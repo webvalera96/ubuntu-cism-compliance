@@ -1,0 +1,69 @@
+{% set results = (results | default([])) | natural_sort(attribute='id') %}
+{% set counts = namespace(PASS=0, FAIL=0, REVIEW=0) %}
+{% for r in results %}
+{% set status = r.get('status', 'REVIEW') %}
+{% if status == 'PASS' %}
+{% set counts.PASS = counts.PASS + 1 %}
+{% elif status == 'FAIL' %}
+{% set counts.FAIL = counts.FAIL + 1 %}
+{% elif status == 'REVIEW' %}
+{% set counts.REVIEW = counts.REVIEW + 1 %}
+{% endif %}
+{% endfor %}
+{% set first = results[0] if results else {} %}
+{% set host_name = first.get('hostname', '') %}
+{% set platform_name = first.get('platform', '') %}
+# Отчёт проверки: {{ table_title }}
+
+- **Таблица:** {{ table_id }} — {{ table_title }}
+- **Сформирован:** {{ report_time }}
+- **Хост:** `{{ host_name }}` ({{ platform_name }})
+- **Проверок:** {{ results | length }}
+- **PASS:** {{ counts.PASS }} · **FAIL:** {{ counts.FAIL }} · **REVIEW:** {{ counts.REVIEW }}
+
+> [!info] Обозначения
+> **PASS** — проверка выполнена и условия выполнены. **FAIL** — условие не выполнено или найден запрещающий шаблон. **REVIEW** — команда выполнена, но нужна ручная оценка (организационная политика, `manual`-правило, таймаут или неоднозначный вывод). В любом случае в отчёте сохранён сырой вывод команды.
+
+## Сводка
+
+| ID | Проверка | Статус | Код | Правило / причина |
+| --- | --- | --- | --- | --- |
+{% for r in results %}
+| {{ r.get('id', '') | md_escape }} | {{ r.get('title', '') | md_escape }} | {{ r.get('status', 'REVIEW') | md_escape }} | {{ r.get('returncode', '') | md_escape }} | {{ r.get('reason', '') | md_escape }} |
+{% endfor %}
+
+{% for r in results %}
+## {{ r.get('id', '') }} — {{ r.get('title', '') }}
+
+- **Статус:** {{ r.get('status', 'REVIEW') }}
+- **Режим:** {{ r.get('mode', '') }}
+- **Код возврата:** {{ r.get('returncode', '') }}
+- **Причина / правило:** {{ r.get('reason', '') }}
+{% if r.get('patterns') %}
+- **Шаблоны:**
+{% for p in r.get('patterns', []) %}
+  - `{{ p }}`
+{% endfor %}
+{% endif %}
+
+**Команда:**
+
+{% set cmd_txt = r.get('command', '') or '' %}
+{% set f1 = cmd_txt | fence_for %}
+{{ f1 }}bash
+{{ cmd_txt.rstrip('\n') }}
+{{ f1 }}
+
+**Вывод (stdout + stderr):**
+
+{% set stdout = r.get('stdout', '') or '' %}
+{% set stderr = r.get('stderr', '') or '' %}
+{% set sep = '\n' if stdout and stderr and not stdout.endswith('\n') else '' %}
+{% set combined_raw = stdout ~ sep ~ stderr %}
+{% set combined = combined_raw if combined_raw.strip() else '(вывод пустой)' %}
+{% set f2 = combined | fence_for %}
+{{ f2 }}text
+{{ combined.rstrip('\n') }}
+{{ f2 }}
+
+{% endfor %}
