@@ -1,0 +1,593 @@
+# Makefile.2-services
+# Раздел 2 CIS — Services
+# Сгенерировано из [[Чек-лист аудита Ubuntu 24.04 (CIS)]]
+# Запуск: make -f Makefile.2-services report
+
+include audit.mk
+
+TABLE_ID := 2
+TABLE_TITLE := 2 Services
+REPORT := reports/2-services.md
+
+CHECKS := \
+  check-2.1.1 \
+  check-2.1.2 \
+  check-2.1.3 \
+  check-2.1.4 \
+  check-2.1.5 \
+  check-2.1.6 \
+  check-2.1.7 \
+  check-2.1.8 \
+  check-2.1.9 \
+  check-2.1.10 \
+  check-2.1.11 \
+  check-2.1.12 \
+  check-2.1.13 \
+  check-2.1.14 \
+  check-2.1.15 \
+  check-2.1.16 \
+  check-2.1.17 \
+  check-2.1.18 \
+  check-2.1.19 \
+  check-2.1.20 \
+  check-2.1.21 \
+  check-2.1.22 \
+  check-2.1.23 \
+  check-2.2.1 \
+  check-2.2.2 \
+  check-2.2.3 \
+  check-2.2.4 \
+  check-2.2.5 \
+  check-2.2.6 \
+  check-2.3.1.1 \
+  check-2.3.2.1 \
+  check-2.3.2.2 \
+  check-2.3.3.1 \
+  check-2.3.3.2 \
+  check-2.3.3.3 \
+  check-2.4.1.1 \
+  check-2.4.1.2 \
+  check-2.4.1.3 \
+  check-2.4.1.4 \
+  check-2.4.1.5 \
+  check-2.4.1.6 \
+  check-2.4.1.7 \
+  check-2.4.1.8 \
+  check-2.4.1.9 \
+  check-2.4.2.1
+
+# 2.1.1 — Проверить отсутствие autofs и его службы
+define CMD_2_1_1
+dpkg-query -s autofs &>/dev/null && echo "autofs is installed"
+systemctl is-enabled autofs.service 2>/dev/null | grep 'enabled'
+systemctl is-active autofs.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_1
+
+check-2.1.1:
+	@ID=2.1.1 TITLE='Проверить отсутствие autofs и его службы' MODE=empty CMD_VAR=CMD_2_1_1 PAT_VAR=PAT_2_1_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.2 — Проверить локальный режим почтового агента
+define CMD_2_1_2
+ss -plntu | grep -P ':(25|465|587)\b'
+postconf -n inet_interfaces
+exim -bP local_interfaces
+grep -i "O DaemonPortOptions=" /etc/mail/sendmail.cf
+endef
+export CMD_2_1_2
+
+check-2.1.2:
+	@ID=2.1.2 TITLE='Проверить локальный режим почтового агента' MODE=self CMD_VAR=CMD_2_1_2 PAT_VAR=PAT_2_1_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.3 — Проверить отсутствие avahi-daemon и его служб
+define CMD_2_1_3
+dpkg-query -s avahi-daemon &>/dev/null && echo "avahi-daemon is installed"
+systemctl is-enabled avahi-daemon.socket avahi-daemon.service 2>/dev/null | grep 'enabled'
+systemctl is-active avahi-daemon.socket avahi-daemon.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_3
+
+check-2.1.3:
+	@ID=2.1.3 TITLE='Проверить отсутствие avahi-daemon и его служб' MODE=empty CMD_VAR=CMD_2_1_3 PAT_VAR=PAT_2_1_3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.4 — Проверить состав прослушиваемых сетевых служб
+define CMD_2_1_4
+ss -plntu
+endef
+export CMD_2_1_4
+
+check-2.1.4:
+	@ID=2.1.4 TITLE='Проверить состав прослушиваемых сетевых служб' MODE=manual CMD_VAR=CMD_2_1_4 PAT_VAR=PAT_2_1_4 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.5 — Проверить отсутствие DHCP-сервера kea
+define CMD_2_1_5
+dpkg-query -l | awk '{print $$2}' | grep -Pio -- '^kea' &>/dev/null && echo "kea is installed"
+systemctl show kea-dhcp-ddns-server.service kea-dhcp4-server.service kea-dhcp6-server.service -p UnitFileState,ActiveState | grep -Pi '=(enabled|active)'
+endef
+export CMD_2_1_5
+
+check-2.1.5:
+	@ID=2.1.5 TITLE='Проверить отсутствие DHCP-сервера kea' MODE=empty CMD_VAR=CMD_2_1_5 PAT_VAR=PAT_2_1_5 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.6 — Проверить отсутствие веб-серверов apache2 и nginx
+define CMD_2_1_6
+dpkg-query -s apache2 &>/dev/null && echo "apache2 is installed"
+dpkg-query -s nginx &>/dev/null && echo "nginx is installed"
+systemctl show apache2.socket apache2.service -p UnitFileState,ActiveState | grep -Pi '=(enabled|active)'
+systemctl show nginx.service -p UnitFileState,ActiveState | grep -Pi '=(enabled|active)'
+endef
+export CMD_2_1_6
+
+check-2.1.6:
+	@ID=2.1.6 TITLE='Проверить отсутствие веб-серверов apache2 и nginx' MODE=empty CMD_VAR=CMD_2_1_6 PAT_VAR=PAT_2_1_6 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.7 — Проверить отсутствие DNS-сервера bind9
+define CMD_2_1_7
+dpkg-query -s bind9 &>/dev/null && echo "bind9 is installed"
+systemctl is-enabled named.service 2>/dev/null | grep 'enabled'
+systemctl is-active named.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_7
+
+check-2.1.7:
+	@ID=2.1.7 TITLE='Проверить отсутствие DNS-сервера bind9' MODE=empty CMD_VAR=CMD_2_1_7 PAT_VAR=PAT_2_1_7 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.8 — Проверить отсутствие FTP-сервера vsftpd
+define CMD_2_1_8
+dpkg-query -s vsftpd &>/dev/null && echo "vsftpd is installed"
+systemctl is-enabled vsftpd.service 2>/dev/null | grep 'enabled'
+systemctl is-active vsftpd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_8
+
+check-2.1.8:
+	@ID=2.1.8 TITLE='Проверить отсутствие FTP-сервера vsftpd' MODE=empty CMD_VAR=CMD_2_1_8 PAT_VAR=PAT_2_1_8 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.9 — Проверить отсутствие dnsmasq и его службы
+define CMD_2_1_9
+dpkg-query -s dnsmasq &>/dev/null && echo "dnsmasq is installed"
+systemctl is-enabled dnsmasq.service 2>/dev/null | grep 'enabled'
+systemctl is-active dnsmasq.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_9
+
+check-2.1.9:
+	@ID=2.1.9 TITLE='Проверить отсутствие dnsmasq и его службы' MODE=empty CMD_VAR=CMD_2_1_9 PAT_VAR=PAT_2_1_9 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.10 — Проверить отсутствие LDAP-сервера slapd
+define CMD_2_1_10
+dpkg-query -s slapd &>/dev/null && echo "slapd is installed"
+systemctl is-enabled slapd.service 2>/dev/null | grep 'enabled'
+systemctl is-active slapd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_10
+
+check-2.1.10:
+	@ID=2.1.10 TITLE='Проверить отсутствие LDAP-сервера slapd' MODE=empty CMD_VAR=CMD_2_1_10 PAT_VAR=PAT_2_1_10 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.11 — Проверить отсутствие серверов IMAP и POP3
+define CMD_2_1_11
+dpkg-query -s dovecot-imapd &>/dev/null && echo "dovecot-imapd is installed"
+dpkg-query -s dovecot-pop3d &>/dev/null && echo "dovecot-pop3d is installed"
+systemctl is-enabled dovecot.socket dovecot.service 2>/dev/null | grep 'enabled'
+systemctl is-active dovecot.socket dovecot.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_11
+
+check-2.1.11:
+	@ID=2.1.11 TITLE='Проверить отсутствие серверов IMAP и POP3' MODE=empty CMD_VAR=CMD_2_1_11 PAT_VAR=PAT_2_1_11 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.12 — Проверить отсутствие NFS-сервера
+define CMD_2_1_12
+dpkg-query -s nfs-kernel-server &>/dev/null && echo "nfs-kernel-server is installed"
+systemctl is-enabled nfs-server.service 2>/dev/null | grep 'enabled'
+systemctl is-active nfs-server.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_12
+
+check-2.1.12:
+	@ID=2.1.12 TITLE='Проверить отсутствие NFS-сервера' MODE=empty CMD_VAR=CMD_2_1_12 PAT_VAR=PAT_2_1_12 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.13 — Проверить отсутствие NIS-сервера ypserv
+define CMD_2_1_13
+dpkg-query -s ypserv &>/dev/null && echo "ypserv is installed"
+systemctl is-enabled ypserv.service 2>/dev/null | grep 'enabled'
+systemctl is-active ypserv.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_13
+
+check-2.1.13:
+	@ID=2.1.13 TITLE='Проверить отсутствие NIS-сервера ypserv' MODE=empty CMD_VAR=CMD_2_1_13 PAT_VAR=PAT_2_1_13 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.14 — Проверить отсутствие сервера печати CUPS
+define CMD_2_1_14
+dpkg-query -s cups &>/dev/null && echo "cups is installed"
+systemctl is-enabled cups.socket cups.service 2>/dev/null | grep 'enabled'
+systemctl is-active cups.socket cups.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_14
+
+check-2.1.14:
+	@ID=2.1.14 TITLE='Проверить отсутствие сервера печати CUPS' MODE=empty CMD_VAR=CMD_2_1_14 PAT_VAR=PAT_2_1_14 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.15 — Проверить отсутствие rpcbind и его служб
+define CMD_2_1_15
+dpkg-query -s rpcbind &>/dev/null && echo "rpcbind is installed"
+systemctl is-enabled rpcbind.socket rpcbind.service 2>/dev/null | grep 'enabled'
+systemctl is-active rpcbind.socket rpcbind.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_15
+
+check-2.1.15:
+	@ID=2.1.15 TITLE='Проверить отсутствие rpcbind и его служб' MODE=empty CMD_VAR=CMD_2_1_15 PAT_VAR=PAT_2_1_15 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.16 — Проверить отсутствие rsync-сервера
+define CMD_2_1_16
+dpkg-query -s rsync &>/dev/null && echo "rsync is installed"
+systemctl is-enabled rsync.service 2>/dev/null | grep 'enabled'
+systemctl is-active rsync.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_16
+
+check-2.1.16:
+	@ID=2.1.16 TITLE='Проверить отсутствие rsync-сервера' MODE=empty CMD_VAR=CMD_2_1_16 PAT_VAR=PAT_2_1_16 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.17 — Проверить отсутствие файлового сервера Samba
+define CMD_2_1_17
+dpkg-query -s samba &>/dev/null && echo "samba is installed"
+systemctl is-enabled smbd.service 2>/dev/null | grep 'enabled'
+systemctl is-active smbd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_17
+
+check-2.1.17:
+	@ID=2.1.17 TITLE='Проверить отсутствие файлового сервера Samba' MODE=empty CMD_VAR=CMD_2_1_17 PAT_VAR=PAT_2_1_17 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.18 — Проверить отсутствие SNMP-сервера snmpd
+define CMD_2_1_18
+dpkg-query -s snmpd &>/dev/null && echo "snmpd is installed"
+systemctl is-enabled snmpd.service 2>/dev/null | grep 'enabled'
+systemctl is-active snmpd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_18
+
+check-2.1.18:
+	@ID=2.1.18 TITLE='Проверить отсутствие SNMP-сервера snmpd' MODE=empty CMD_VAR=CMD_2_1_18 PAT_VAR=PAT_2_1_18 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.19 — Проверить отсутствие telnet-сервера
+define CMD_2_1_19
+dpkg-query -l | awk '{print $$2}' | grep -Pio -- '^telnetd|^telnetd-ssl' &>/dev/null && echo "telnetd is installed"
+systemctl is-enabled inetutils-inetd.service 2>/dev/null | grep 'enabled'
+systemctl is-active inetutils-inetd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_19
+
+check-2.1.19:
+	@ID=2.1.19 TITLE='Проверить отсутствие telnet-сервера' MODE=empty CMD_VAR=CMD_2_1_19 PAT_VAR=PAT_2_1_19 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.20 — Проверить отсутствие TFTP-сервера tftpd-hpa
+define CMD_2_1_20
+dpkg-query -s tftpd-hpa &>/dev/null && echo "tftpd-hpa is installed"
+systemctl is-enabled tftpd-hpa.service 2>/dev/null | grep 'enabled'
+systemctl is-active tftpd-hpa.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_20
+
+check-2.1.20:
+	@ID=2.1.20 TITLE='Проверить отсутствие TFTP-сервера tftpd-hpa' MODE=empty CMD_VAR=CMD_2_1_20 PAT_VAR=PAT_2_1_20 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.21 — Проверить отсутствие прокси-сервера squid
+define CMD_2_1_21
+dpkg-query -s squid &>/dev/null && echo "squid is installed"
+systemctl is-enabled squid.service 2>/dev/null | grep 'enabled'
+systemctl is-active squid.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_21
+
+check-2.1.21:
+	@ID=2.1.21 TITLE='Проверить отсутствие прокси-сервера squid' MODE=empty CMD_VAR=CMD_2_1_21 PAT_VAR=PAT_2_1_21 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.22 — Проверить отсутствие супердемона xinetd
+define CMD_2_1_22
+dpkg-query -s xinetd &>/dev/null && echo "xinetd is installed"
+systemctl is-enabled xinetd.service 2>/dev/null | grep 'enabled'
+systemctl is-active xinetd.service 2>/dev/null | grep '^active'
+endef
+export CMD_2_1_22
+
+check-2.1.22:
+	@ID=2.1.22 TITLE='Проверить отсутствие супердемона xinetd' MODE=empty CMD_VAR=CMD_2_1_22 PAT_VAR=PAT_2_1_22 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.1.23 — Проверить отсутствие X Window Server
+define CMD_2_1_23
+dpkg-query -s xserver-common &>/dev/null && echo "xserver-common is installed"
+endef
+export CMD_2_1_23
+
+check-2.1.23:
+	@ID=2.1.23 TITLE='Проверить отсутствие X Window Server' MODE=empty CMD_VAR=CMD_2_1_23 PAT_VAR=PAT_2_1_23 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.1 — Пакет nis не установлен
+define CMD_2_2_1
+dpkg-query -s nis &>/dev/null && echo "nis is installed"
+endef
+export CMD_2_2_1
+
+check-2.2.1:
+	@ID=2.2.1 TITLE='Пакет nis не установлен' MODE=empty CMD_VAR=CMD_2_2_1 PAT_VAR=PAT_2_2_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.2 — Пакет rsh-client не установлен
+define CMD_2_2_2
+dpkg-query -s rsh-client &>/dev/null && echo "rsh-client is installed"
+endef
+export CMD_2_2_2
+
+check-2.2.2:
+	@ID=2.2.2 TITLE='Пакет rsh-client не установлен' MODE=empty CMD_VAR=CMD_2_2_2 PAT_VAR=PAT_2_2_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.3 — Пакет talk не установлен
+define CMD_2_2_3
+dpkg-query -s talk &>/dev/null && echo "talk is installed"
+endef
+export CMD_2_2_3
+
+check-2.2.3:
+	@ID=2.2.3 TITLE='Пакет talk не установлен' MODE=empty CMD_VAR=CMD_2_2_3 PAT_VAR=PAT_2_2_3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.4 — Пакеты telnet и inetutils-telnet не установлены
+define CMD_2_2_4
+dpkg-query -s telnet &>/dev/null && echo "telnet package is installed"
+dpkg-query -s inetutils-telnet &>/dev/null && echo "inetutils-telnet package is installed"
+endef
+export CMD_2_2_4
+
+check-2.2.4:
+	@ID=2.2.4 TITLE='Пакеты telnet и inetutils-telnet не установлены' MODE=empty CMD_VAR=CMD_2_2_4 PAT_VAR=PAT_2_2_4 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.5 — Пакет ldap-utils не установлен
+define CMD_2_2_5
+dpkg-query -s ldap-utils &>/dev/null && echo "ldap-utils is installed"
+endef
+export CMD_2_2_5
+
+check-2.2.5:
+	@ID=2.2.5 TITLE='Пакет ldap-utils не установлен' MODE=empty CMD_VAR=CMD_2_2_5 PAT_VAR=PAT_2_2_5 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.2.6 — Пакеты ftp и tnftp не установлены
+define CMD_2_2_6
+dpkg-query -l | awk '{print $$2}' 2>&1 | grep -Pqs -- '^(ftp|tnftp)' && echo "ftp is installed"
+endef
+export CMD_2_2_6
+
+check-2.2.6:
+	@ID=2.2.6 TITLE='Пакеты ftp и tnftp не установлены' MODE=empty CMD_VAR=CMD_2_2_6 PAT_VAR=PAT_2_2_6 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.1.1 — Один демон синхронизации времени
+define CMD_2_3_1_1
+systemctl is-enabled systemd-timesyncd.service
+systemctl is-active systemd-timesyncd.service
+systemctl is-enabled chrony.service
+systemctl is-active chrony.service
+endef
+export CMD_2_3_1_1
+
+check-2.3.1.1:
+	@ID=2.3.1.1 TITLE='Один демон синхронизации времени' MODE=self CMD_VAR=CMD_2_3_1_1 PAT_VAR=PAT_2_3_1_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.2.1 — Настроен авторизованный NTP-сервер timesyncd
+define CMD_2_3_2_1
+systemd-analyze cat-config /etc/systemd/timesyncd.conf | grep -E '^\s*(NTP|FallbackNTP)='
+endef
+export CMD_2_3_2_1
+
+define PAT_2_3_2_1
+(^|[[:space:]])(NTP|FallbackNTP)=[0-9A-Za-z]
+!pool\.ntp\.org
+endef
+export PAT_2_3_2_1
+
+check-2.3.2.1:
+	@ID=2.3.2.1 TITLE='Настроен авторизованный NTP-сервер timesyncd' MODE=match CMD_VAR=CMD_2_3_2_1 PAT_VAR=PAT_2_3_2_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.2.2 — Служба systemd-timesyncd включена и активна
+define CMD_2_3_2_2
+systemctl is-enabled systemd-timesyncd.service
+systemctl is-active systemd-timesyncd.service
+endef
+export CMD_2_3_2_2
+
+define PAT_2_3_2_2
+^enabled[[:space:]]+active$$
+endef
+export PAT_2_3_2_2
+
+check-2.3.2.2:
+	@ID=2.3.2.2 TITLE='Служба systemd-timesyncd включена и активна' MODE=match CMD_VAR=CMD_2_3_2_2 PAT_VAR=PAT_2_3_2_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.3.1 — Chrony настроен на авторизованный сервер времени
+define CMD_2_3_3_1
+grep -RE '^\s*(server|pool)\s+' /etc/chrony/chrony.conf /etc/chrony/conf.d /etc/chrony/sources.d 2>/dev/null
+endef
+export CMD_2_3_3_1
+
+define PAT_2_3_3_1
+(^|[[:space:]:])(server|pool)[[:space:]]+[0-9a-z]
+endef
+export PAT_2_3_3_1
+
+check-2.3.3.1:
+	@ID=2.3.3.1 TITLE='Chrony настроен на авторизованный сервер времени' MODE=match CMD_VAR=CMD_2_3_3_1 PAT_VAR=PAT_2_3_3_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.3.2 — Chronyd работает под пользователем _chrony
+define CMD_2_3_3_2
+ps -ef | awk '(/[c]hronyd/ && $$1!="_chrony") { print $$1 }'
+endef
+export CMD_2_3_3_2
+
+check-2.3.3.2:
+	@ID=2.3.3.2 TITLE='Chronyd работает под пользователем _chrony' MODE=empty CMD_VAR=CMD_2_3_3_2 PAT_VAR=PAT_2_3_3_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.3.3.3 — Служба chrony включена и активна
+define CMD_2_3_3_3
+systemctl is-enabled chrony.service
+systemctl is-active chrony.service
+endef
+export CMD_2_3_3_3
+
+define PAT_2_3_3_3
+^enabled[[:space:]]+active$$
+endef
+export PAT_2_3_3_3
+
+check-2.3.3.3:
+	@ID=2.3.3.3 TITLE='Служба chrony включена и активна' MODE=match CMD_VAR=CMD_2_3_3_3 PAT_VAR=PAT_2_3_3_3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.1 — Служба cron включена и активна
+define CMD_2_4_1_1
+systemctl list-unit-files | awk '$$1~/^crond?\.service/{print $$2}'
+systemctl list-units | awk '$$1~/^crond?\.service/{print $$3}'
+endef
+export CMD_2_4_1_1
+
+define PAT_2_4_1_1
+^enabled[[:space:]]+active$$
+endef
+export PAT_2_4_1_1
+
+check-2.4.1.1:
+	@ID=2.4.1.1 TITLE='Служба cron включена и активна' MODE=match CMD_VAR=CMD_2_4_1_1 PAT_VAR=PAT_2_4_1_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.2 — Права доступа к /etc/crontab
+define CMD_2_4_1_2
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/crontab
+endef
+export CMD_2_4_1_2
+
+define PAT_2_4_1_2
+Access:[[:space:]]*\(600/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_2
+
+check-2.4.1.2:
+	@ID=2.4.1.2 TITLE='Права доступа к /etc/crontab' MODE=match CMD_VAR=CMD_2_4_1_2 PAT_VAR=PAT_2_4_1_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.3 — Права доступа к /etc/cron.hourly
+define CMD_2_4_1_3
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.hourly/
+endef
+export CMD_2_4_1_3
+
+define PAT_2_4_1_3
+Access:[[:space:]]*\(700/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_3
+
+check-2.4.1.3:
+	@ID=2.4.1.3 TITLE='Права доступа к /etc/cron.hourly' MODE=match CMD_VAR=CMD_2_4_1_3 PAT_VAR=PAT_2_4_1_3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.4 — Права доступа к /etc/cron.daily
+define CMD_2_4_1_4
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.daily/
+endef
+export CMD_2_4_1_4
+
+define PAT_2_4_1_4
+Access:[[:space:]]*\(700/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_4
+
+check-2.4.1.4:
+	@ID=2.4.1.4 TITLE='Права доступа к /etc/cron.daily' MODE=match CMD_VAR=CMD_2_4_1_4 PAT_VAR=PAT_2_4_1_4 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.5 — Права доступа к /etc/cron.weekly
+define CMD_2_4_1_5
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.weekly/
+endef
+export CMD_2_4_1_5
+
+define PAT_2_4_1_5
+Access:[[:space:]]*\(700/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_5
+
+check-2.4.1.5:
+	@ID=2.4.1.5 TITLE='Права доступа к /etc/cron.weekly' MODE=match CMD_VAR=CMD_2_4_1_5 PAT_VAR=PAT_2_4_1_5 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.6 — Права доступа к /etc/cron.monthly
+define CMD_2_4_1_6
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.monthly/
+endef
+export CMD_2_4_1_6
+
+define PAT_2_4_1_6
+Access:[[:space:]]*\(700/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_6
+
+check-2.4.1.6:
+	@ID=2.4.1.6 TITLE='Права доступа к /etc/cron.monthly' MODE=match CMD_VAR=CMD_2_4_1_6 PAT_VAR=PAT_2_4_1_6 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.7 — Права доступа к /etc/cron.yearly
+define CMD_2_4_1_7
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.yearly/ 2>/dev/null
+endef
+export CMD_2_4_1_7
+
+check-2.4.1.7:
+	@ID=2.4.1.7 TITLE='Права доступа к /etc/cron.yearly' MODE=empty CMD_VAR=CMD_2_4_1_7 PAT_VAR=PAT_2_4_1_7 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.8 — Права доступа к /etc/cron.d
+define CMD_2_4_1_8
+stat -Lc 'Access: (%a/%A) Uid: ( %u/ %U) Gid: ( %g/ %G)' /etc/cron.d/
+endef
+export CMD_2_4_1_8
+
+define PAT_2_4_1_8
+Access:[[:space:]]*\(700/
+Uid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+Gid:[[:space:]]*\([[:space:]]*0/[[:space:]]*root[[:space:]]*\)
+endef
+export PAT_2_4_1_8
+
+check-2.4.1.8:
+	@ID=2.4.1.8 TITLE='Права доступа к /etc/cron.d' MODE=match CMD_VAR=CMD_2_4_1_8 PAT_VAR=PAT_2_4_1_8 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.1.9 — Права доступа к cron.allow и cron.deny
+define CMD_2_4_1_9
+stat -Lc 'Access: (%a/%A) Owner: (%U) Group: (%G)' /etc/cron.allow
+[ -e "/etc/cron.deny" ] && stat -Lc 'Access: (%a/%A) Owner: (%U) Group: (%G)' /etc/cron.deny
+endef
+export CMD_2_4_1_9
+
+define PAT_2_4_1_9
+^Access:[[:space:]]*\((000|400|440|600|640)/[^)]*\)[[:space:]]+Owner:[[:space:]]*\(root\)[[:space:]]+Group:[[:space:]]*\((root|crontab)\)([[:space:]]+Access:[[:space:]]*\((000|400|440|600|640)/[^)]*\)[[:space:]]+Owner:[[:space:]]*\(root\)[[:space:]]+Group:[[:space:]]*\((root|crontab)\))?$$
+endef
+export PAT_2_4_1_9
+
+check-2.4.1.9:
+	@ID=2.4.1.9 TITLE='Права доступа к cron.allow и cron.deny' MODE=match CMD_VAR=CMD_2_4_1_9 PAT_VAR=PAT_2_4_1_9 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 2.4.2.1 — Права доступа к at.allow и at.deny
+define CMD_2_4_2_1
+stat -Lc 'Access: (%a/%A) Owner: (%U) Group: (%G)' /etc/at.allow
+[ -e "/etc/at.deny" ] && stat -Lc 'Access: (%a/%A) Owner: (%U) Group: (%G)' /etc/at.deny
+endef
+export CMD_2_4_2_1
+
+define PAT_2_4_2_1
+^Access:[[:space:]]*\((000|400|440|600|640)/[^)]*\)[[:space:]]+Owner:[[:space:]]*\(root\)[[:space:]]+Group:[[:space:]]*\((root|daemon)\)([[:space:]]+Access:[[:space:]]*\((000|400|440|600|640)/[^)]*\)[[:space:]]+Owner:[[:space:]]*\(root\)[[:space:]]+Group:[[:space:]]*\((root|daemon)\))?$$
+endef
+export PAT_2_4_2_1
+
+check-2.4.2.1:
+	@ID=2.4.2.1 TITLE='Права доступа к at.allow и at.deny' MODE=match CMD_VAR=CMD_2_4_2_1 PAT_VAR=PAT_2_4_2_1 $(PYTHON) "$(KIT_DIR)audit.py" run

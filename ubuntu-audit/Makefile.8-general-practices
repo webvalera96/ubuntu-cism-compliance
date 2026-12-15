@@ -1,0 +1,268 @@
+# Makefile.8-general-practices
+# Общие практики безопасности Ubuntu Server (закрытый контур)
+# Сгенерировано из [[Чек-лист аудита Ubuntu 24.04 (CIS)]]
+# Запуск: make -f Makefile.8-general-practices report
+
+include audit.mk
+
+TABLE_ID := 8
+TABLE_TITLE := 8 General Practices (закрытый контур)
+REPORT := reports/8-general-practices.md
+
+CHECKS := \
+  check-G1 \
+  check-G2 \
+  check-G3 \
+  check-G4 \
+  check-G5 \
+  check-G6 \
+  check-G7 \
+  check-G8 \
+  check-G9 \
+  check-G10 \
+  check-G11 \
+  check-G12 \
+  check-G13 \
+  check-G14
+
+# G1 — Внутренние доверенные зеркала APT
+define CMD_G1
+grep -RhsE '^[[:space:]]*(deb|URIs:)' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | sort -u
+endef
+export CMD_G1
+
+define PAT_G1
+(deb[[:space:]]+https?://|URIs:[[:space:]]*https?://)
+!archive\.ubuntu\.com
+!security\.ubuntu\.com
+!download\.vendor-example\.com
+endef
+export PAT_G1
+
+check-G1:
+	@ID=G1 TITLE='Внутренние доверенные зеркала APT' MODE=match CMD_VAR=CMD_G1 PAT_VAR=PAT_G1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G2 — Автоматическое обновление безопасности и контроль расписания
+define CMD_G2
+systemctl is-enabled unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer 2>/dev/null
+systemctl is-active unattended-upgrades.service
+grep -RhE '^[[:space:]]*Unattended-Upgrade::(Allowed-Origins|Origins-Pattern)' /etc/apt/apt.conf.d/ 2>/dev/null
+endef
+export CMD_G2
+
+define PAT_G2
+enabled
+!disabled
+active
+(Allowed-Origins|Origins-Pattern)
+!archive\.ubuntu\.com
+!security\.ubuntu\.com
+endef
+export PAT_G2
+
+check-G2:
+	@ID=G2 TITLE='Автоматическое обновление безопасности и контроль расписания' MODE=match CMD_VAR=CMD_G2 PAT_VAR=PAT_G2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G3 — Ubuntu Pro/ESM/Livepatch или компенсирующий офлайн-регламент
+define CMD_G3
+pro status --format=json 2>/dev/null
+ua status 2>/dev/null
+canonical-livepatch status --verbose 2>/dev/null
+endef
+export CMD_G3
+
+check-G3:
+	@ID=G3 TITLE='Ubuntu Pro/ESM/Livepatch или компенсирующий офлайн-регламент' MODE=manual CMD_VAR=CMD_G3 PAT_VAR=PAT_G3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G4 — Поддерживаемый релиз Ubuntu и план офлайн-обновления
+define CMD_G4
+lsb_release -ds
+grep -E '^(NAME|VERSION_ID|VERSION_CODENAME)=' /etc/os-release
+grep -E '^[[:space:]]*Prompt=' /etc/update-manager/release-upgrades 2>/dev/null
+endef
+export CMD_G4
+
+define PAT_G4
+Ubuntu 24\.04
+VERSION_CODENAME=noble
+Prompt=(lts|manual)
+!Prompt=never
+endef
+export PAT_G4
+
+check-G4:
+	@ID=G4 TITLE='Поддерживаемый релиз Ubuntu и план офлайн-обновления' MODE=match CMD_VAR=CMD_G4 PAT_VAR=PAT_G4 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G5 — Утверждённый перечень ПО, отсутствие лишних snap/сторонних пакетов
+define CMD_G5
+test -f /etc/security/approved-packages.txt || echo 'NO_BASELINE'
+comm -23 <(apt-mark showmanual | sort -u) <(sort /etc/security/approved-packages.txt) 2>/dev/null | sed 's/^/EXTRA_PKG: /'
+snap list 2>/dev/null | tail -n +2 | sed 's/^/SNAP_PKG: /'
+endef
+export CMD_G5
+
+define PAT_G5
+!NO_BASELINE
+!EXTRA_PKG:
+!SNAP_PKG:
+endef
+export PAT_G5
+
+check-G5:
+	@ID=G5 TITLE='Утверждённый перечень ПО, отсутствие лишних snap/сторонних пакетов' MODE=match CMD_VAR=CMD_G5 PAT_VAR=PAT_G5 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G6 — Персональные учётные записи администраторов и наименьшие привилегии
+define CMD_G6
+awk -F: '$$3==0{print $$1}' /etc/passwd | paste -sd, -
+getent group sudo 2>/dev/null | cut -d: -f4
+passwd -S root
+endef
+export CMD_G6
+
+define PAT_G6
+^root[[:space:]]
+root[[:space:]]+(L|LK|NP)([[:space:]]|$$)
+endef
+export PAT_G6
+
+check-G6:
+	@ID=G6 TITLE='Персональные учётные записи администраторов и наименьшие привилегии' MODE=match CMD_VAR=CMD_G6 PAT_VAR=PAT_G6 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G7 — Централизованная аутентификация LDAP/Kerberos/SSSD/AD
+define CMD_G7
+systemctl is-enabled sssd 2>/dev/null
+systemctl is-active sssd 2>/dev/null
+grep -E '^[[:space:]]*(domains|id_provider|auth_provider|ldap_uri|krb5_server)[[:space:]]*=' /etc/sssd/sssd.conf 2>/dev/null
+realm list 2>/dev/null
+endef
+export CMD_G7
+
+define PAT_G7
+enabled
+active
+domains[[:space:]]*=
+(id_provider[[:space:]]*=[[:space:]]*(ad|ldap|ipa|kerberos)|ldap_uri[[:space:]]*=|krb5_server[[:space:]]*=)
+endef
+export PAT_G7
+
+check-G7:
+	@ID=G7 TITLE='Централизованная аутентификация LDAP/Kerberos/SSSD/AD' MODE=match CMD_VAR=CMD_G7 PAT_VAR=PAT_G7 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G8 — MFA для административного SSH (FIDO2/U2F, TOTP/HOTP, смарт-карта)
+define CMD_G8
+sshd -T | grep -E '^(pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|authenticationmethods) '
+grep -RhsE 'pam_(u2f|google_authenticator|oath)|pam_sss' /etc/pam.d/sshd /etc/pam.d/common-auth 2>/dev/null
+grep -RhE '^(sk-ssh-ed25519@openssh.com|sk-ecdsa-sha2-nistp256@openssh.com)' /home/*/.ssh/authorized_keys /root/.ssh/authorized_keys 2>/dev/null
+endef
+export CMD_G8
+
+define PAT_G8
+pubkeyauthentication[[:space:]]+yes
+passwordauthentication[[:space:]]+no
+(pam_u2f|pam_google_authenticator|pam_oath|sk-ssh-ed25519@openssh.com|sk-ecdsa-sha2-nistp256@openssh.com)
+endef
+export PAT_G8
+
+check-G8:
+	@ID=G8 TITLE='MFA для административного SSH (FIDO2/U2F, TOTP/HOTP, смарт-карта)' MODE=match CMD_VAR=CMD_G8 PAT_VAR=PAT_G8 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G9 — Смарт-карты/PKI для консольного и SSH-доступа
+define CMD_G9
+dpkg-query -W -f='$${Package} $${Status}\n' opensc-pkcs11 libpam-sss sssd 2>/dev/null
+grep -Ps 'pam_sss\.so.*(require_cert_auth|try_cert_auth)' /etc/pam.d/common-auth 2>/dev/null
+dpkg -L opensc-pkcs11 2>/dev/null | grep 'opensc-pkcs11\.so$$'
+endef
+export CMD_G9
+
+define PAT_G9
+opensc-pkcs11[[:space:]]+install ok installed
+libpam-sss[[:space:]]+install ok installed
+pam_sss\.so.*(require_cert_auth|try_cert_auth)
+opensc-pkcs11\.so
+endef
+export PAT_G9
+
+check-G9:
+	@ID=G9 TITLE='Смарт-карты/PKI для консольного и SSH-доступа' MODE=match CMD_VAR=CMD_G9 PAT_VAR=PAT_G9 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G10 — Консольная безопасность: Ctrl+Alt+Del и Magic SysRq отключены
+define CMD_G10
+systemctl is-enabled ctrl-alt-del.target
+sysctl kernel.sysrq
+grep -RsE '^[[:space:]]*kernel\.sysrq[[:space:]]*=' /etc/sysctl.conf /etc/sysctl.d/ 2>/dev/null
+endef
+export CMD_G10
+
+define PAT_G10
+masked
+kernel\.sysrq[[:space:]]*=[[:space:]]*0
+(sysctl\.conf|sysctl\.d/[^:[:space:]]*):kernel\.sysrq[[:space:]]*=[[:space:]]*0
+endef
+export PAT_G10
+
+check-G10:
+	@ID=G10 TITLE='Консольная безопасность: Ctrl+Alt+Del и Magic SysRq отключены' MODE=match CMD_VAR=CMD_G10 PAT_VAR=PAT_G10 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G11 — VPN для удалённого/межсетевого доступа
+define CMD_G11
+systemctl list-units --type=service --state=running | grep -Ei 'wg-quick|openvpn'
+wg show 2>/dev/null
+ufw status verbose | grep -E '(22/tcp|OpenSSH|Anywhere|Default)'
+endef
+export CMD_G11
+
+define PAT_G11
+Default:[[:space:]]+deny[[:space:]]+\(incoming\)
+!ALLOW[[:space:]]+Anywhere
+endef
+export PAT_G11
+
+check-G11:
+	@ID=G11 TITLE='VPN для удалённого/межсетевого доступа' MODE=match CMD_VAR=CMD_G11 PAT_VAR=PAT_G11 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G12 — Внутренний CA, TLS-сертификаты и доверенные корни
+define CMD_G12
+find /usr/local/share/ca-certificates -type f -name '*.crt' -exec sh -c 'for f; do echo "CA: $$f"; openssl x509 -in "$$f" -noout -subject -enddate; openssl x509 -in "$$f" -checkend 0 >/dev/null 2>&1 || echo "EXPIRED: $$f"; done' sh {} + 2>/dev/null
+find /usr/local/share/ca-certificates -type f -name '*.crt' 2>/dev/null | grep -q . || echo 'NO_INTERNAL_CA'
+endef
+export CMD_G12
+
+define PAT_G12
+!EXPIRED:
+!NO_INTERNAL_CA
+subject=CN[[:space:]]*=
+endef
+export PAT_G12
+
+check-G12:
+	@ID=G12 TITLE='Внутренний CA, TLS-сертификаты и доверенные корни' MODE=match CMD_VAR=CMD_G12 PAT_VAR=PAT_G12 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G13 — Криптографические библиотеки и политика TLS
+define CMD_G13
+openssl version -a | head -n 3
+dpkg -l | awk '/^ii/ && $$2 ~ /^(openssl|libssl[0-9]|libgnutls[0-9]|libnss3)/ {print $$2, $$3}'
+grep -RhsE '^[[:space:]]*(MinProtocol|CipherString)[[:space:]]*=' /etc/ssl/openssl.cnf /etc/ssl/openssl.cnf.d 2>/dev/null
+endef
+export CMD_G13
+
+define PAT_G13
+OpenSSL[[:space:]]+[0-9]+\.[0-9]+
+MinProtocol[[:space:]]*=[[:space:]]*TLSv1\.[23]
+!MinProtocol[[:space:]]*=[[:space:]]*(None|TLSv1(\.0|\.1)?)
+!CipherString[[:space:]]*=[[:space:]]*DEFAULT@SECLEVEL=0
+endef
+export PAT_G13
+
+check-G13:
+	@ID=G13 TITLE='Криптографические библиотеки и политика TLS' MODE=match CMD_VAR=CMD_G13 PAT_VAR=PAT_G13 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# G14 — Резервное копирование и проверка восстановления в закрытом контуре
+define CMD_G14
+command -v restic borgbackup duplicity rsnapshot 2>/dev/null
+systemctl list-timers --all --no-pager | grep -Ei 'backup|borg|restic|duplicity|rsnapshot'
+ls -lh /var/backups 2>/dev/null | tail -n 5
+endef
+export CMD_G14
+
+check-G14:
+	@ID=G14 TITLE='Резервное копирование и проверка восстановления в закрытом контуре' MODE=manual CMD_VAR=CMD_G14 PAT_VAR=PAT_G14 $(PYTHON) "$(KIT_DIR)audit.py" run

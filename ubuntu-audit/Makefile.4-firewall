@@ -1,0 +1,91 @@
+# Makefile.4-firewall
+# Раздел 4 CIS — Host Based Firewall
+# Сгенерировано из [[Чек-лист аудита Ubuntu 24.04 (CIS)]]
+# Запуск: make -f Makefile.4-firewall report
+
+include audit.mk
+
+TABLE_ID := 4
+TABLE_TITLE := 4 Host Based Firewall
+REPORT := reports/4-firewall.md
+
+CHECKS := \
+  check-4.1.1 \
+  check-4.1.2 \
+  check-4.1.3 \
+  check-4.1.4 \
+  check-4.1.5
+
+# 4.1.1 — Установлен ли пакет ufw
+define CMD_4_1_1
+dpkg-query -s ufw &>/dev/null && echo "ufw is installed"
+endef
+export CMD_4_1_1
+
+define PAT_4_1_1
+ufw is installed
+endef
+export PAT_4_1_1
+
+check-4.1.1:
+	@ID=4.1.1 TITLE='Установлен ли пакет ufw' MODE=match CMD_VAR=CMD_4_1_1 PAT_VAR=PAT_4_1_1 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 4.1.2 — Служба ufw включена и работает
+define CMD_4_1_2
+systemctl is-enabled ufw.service
+systemctl is-active ufw.service
+ufw status
+endef
+export CMD_4_1_2
+
+define PAT_4_1_2
+(^|[[:space:]])enabled([[:space:]]|$$)
+(^|[[:space:]])active([[:space:]]|$$)
+Status:[[:space:]]+active([[:space:]]|$$)
+endef
+export PAT_4_1_2
+
+check-4.1.2:
+	@ID=4.1.2 TITLE='Служба ufw включена и работает' MODE=match CMD_VAR=CMD_4_1_2 PAT_VAR=PAT_4_1_2 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 4.1.3 — Политика UFW для входящего трафика
+define CMD_4_1_3
+ufw status verbose | awk -F',' '$$1~/Default/ {print $$1}'
+endef
+export CMD_4_1_3
+
+define PAT_4_1_3
+Default:[[:space:]]+(deny|reject)[[:space:]]+\(incoming\)
+endef
+export PAT_4_1_3
+
+check-4.1.3:
+	@ID=4.1.3 TITLE='Политика UFW для входящего трафика' MODE=match CMD_VAR=CMD_4_1_3 PAT_VAR=PAT_4_1_3 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 4.1.4 — Политика UFW для исходящего трафика
+define CMD_4_1_4
+ufw status verbose | awk -F',' '$$1~/Default/ {print $$2}'
+endef
+export CMD_4_1_4
+
+define PAT_4_1_4
+(^|[[:space:]])(deny|reject)[[:space:]]+\(outgoing\)
+endef
+export PAT_4_1_4
+
+check-4.1.4:
+	@ID=4.1.4 TITLE='Политика UFW для исходящего трафика' MODE=match CMD_VAR=CMD_4_1_4 PAT_VAR=PAT_4_1_4 $(PYTHON) "$(KIT_DIR)audit.py" run
+
+# 4.1.5 — Политика UFW для транзитного трафика
+define CMD_4_1_5
+ufw status verbose | awk -F',' '$$1~/Default/ {print $$3}'
+endef
+export CMD_4_1_5
+
+define PAT_4_1_5
+(^|[[:space:]])(disabled|deny)[[:space:]]+\(routed\)
+endef
+export PAT_4_1_5
+
+check-4.1.5:
+	@ID=4.1.5 TITLE='Политика UFW для транзитного трафика' MODE=match CMD_VAR=CMD_4_1_5 PAT_VAR=PAT_4_1_5 $(PYTHON) "$(KIT_DIR)audit.py" run
