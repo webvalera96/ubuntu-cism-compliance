@@ -18,3 +18,12 @@
   roles:
     - cis
     - general
+  post_tasks:
+    - name: Generate single-page HTML report on the controller
+      html_report:
+        reports_dir: "{{ audit_root }}/{{ audit_reports_dir }}/{{ inventory_hostname }}"
+        output: "{{ audit_root }}/{{ audit_reports_dir }}/{{ inventory_hostname }}/index.html"
+        title: "Ubuntu 24.04 security audit — {{ inventory_hostname }}"
+      delegate_to: localhost
+      become: false
+      tags: always

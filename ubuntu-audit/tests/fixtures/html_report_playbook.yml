@@ -1,0 +1,23 @@
+---
+- name: Generate single-page HTML report from fixture Markdown reports
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    fixture_reports_dir: "{{ report_fixture_reports | default(playbook_dir ~ '/html_report_reports') }}"
+    fixture_output: "{{ report_fixture_output | default(playbook_dir ~ '/../../reports/fixture-host/index.html') }}"
+  tasks:
+    - name: Generate HTML report from fixture Markdown reports
+      html_report:
+        reports_dir: "{{ fixture_reports_dir }}"
+        output: "{{ fixture_output }}"
+        title: "Fixture security audit"
+      register: html_report_result
+
+    - name: Assert fixture report summary
+      ansible.builtin.assert:
+        that:
+          - html_report_result.sections == 2
+          - html_report_result.counts.PASS == 1
+          - html_report_result.counts.FAIL == 1
+          - html_report_result.counts.REVIEW == 1
